@@ -330,6 +330,13 @@ variable "manage_grafana" {
   default     = false
 }
 
+variable "grafana_frontend_otlp_logs" {
+  description = "Select frontend logs from the OTLP browser relay in Grafana."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "grafana_faro_app_id" {
   description = "Grafana Frontend Observability application ID used by dashboards and alert rules."
   type        = string
@@ -337,8 +344,8 @@ variable "grafana_faro_app_id" {
   nullable    = true
 
   validation {
-    condition     = !var.manage_grafana || (var.grafana_faro_app_id != null && can(regex("^[0-9]+$", var.grafana_faro_app_id)))
-    error_message = "grafana_faro_app_id must be a numeric application ID when manage_grafana is enabled."
+    condition     = !var.manage_grafana || var.grafana_frontend_otlp_logs || can(regex("^[0-9]+$", var.grafana_faro_app_id))
+    error_message = "grafana_faro_app_id must be a numeric application ID when Grafana uses hosted Faro logs."
   }
 }
 

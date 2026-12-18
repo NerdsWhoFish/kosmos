@@ -12,6 +12,8 @@ This change preserves application logs, traces and global trace privacy sanitiza
 
 ## Existing alert routing
 
+Set `grafana_frontend_otlp_logs` when the browser relay exports to Grafana over OTLP. The dashboard and frontend alert select the Kosmos browser namespace for this environment and exclude synthetic records. Hosted Faro deployments continue to select their `grafana_faro_app_id`.
+
 Use `grafana_frontend_error_labels` to preserve existing investigation labels and severity, and `grafana_frontend_error_contact_point` when the frontend rule routes directly to an existing contact point. The defaults retain the module's ordinary labels and notification-policy routing. This module references the contact point by name and does not create or replace its webhook or credentials.
 
 Service and environment labels remain module-owned. The classic-condition JSON omits optional fields that Grafana also omits from the live rule, avoiding a normalization-only diff during unrelated deployments.

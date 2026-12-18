@@ -1,3 +1,11 @@
+locals {
+  grafana_frontend_errors = (
+    var.grafana_frontend_otlp_logs
+    ? "{service_name=\"kosmos\",service_namespace=\"browser\"} | deployment_environment_name=${jsonencode(var.environment)} | telemetry_synthetic!=\"true\" | detected_level=~\"error|fatal\""
+    : "{app_id=${jsonencode(var.grafana_faro_app_id)}} | detected_level=\"error\""
+  )
+}
+
 resource "grafana_folder" "kosmos" {
   count = var.manage_grafana ? 1 : 0
 
@@ -261,7 +269,7 @@ resource "grafana_dashboard" "kosmos" {
             uid  = var.grafana_logs_datasource_uid
           }
           editorMode = "code"
-          expr       = "{app_id=\"${var.grafana_faro_app_id}\"} | detected_level=\"error\""
+          expr       = local.grafana_frontend_errors
           queryType  = "range"
           refId      = "A"
         }]
@@ -335,7 +343,7 @@ resource "grafana_rule_group" "kosmos" {
           uid  = var.grafana_logs_datasource_uid
         }
         editorMode    = "code"
-        expr          = "sum(count_over_time({app_id=\"${var.grafana_faro_app_id}\"} | detected_level=\"error\" [5m]))"
+        expr          = "sum(count_over_time(${local.grafana_frontend_errors} [5m]))"
         intervalMs    = 1000
         maxDataPoints = 43200
         queryType     = "range"

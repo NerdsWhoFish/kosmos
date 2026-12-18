@@ -213,7 +213,7 @@ run "production_service" {
     billing_account_id          = "000000-000000-000000"
     budget_notification_email   = "owner@example.com"
     manage_grafana              = true
-    grafana_faro_app_id         = "902"
+    grafana_frontend_otlp_logs  = true
     integration_secret_value    = "test-only-integration-secret-value"
     intake_secret_value         = "test-only-intake-signing-secret-value"
     uptime_check_enabled        = false
@@ -354,6 +354,19 @@ run "production_service" {
   assert {
     condition     = length(grafana_dashboard.kosmos) == 1 && length(grafana_rule_group.kosmos) == 1
     error_message = "production must manage the Kosmos Grafana dashboard and alert rule"
+  }
+  assert {
+    condition = (
+      one([
+        for panel in jsondecode(grafana_dashboard.kosmos[0].config_json).panels :
+        panel.targets[0].expr if panel.title == "Frontend errors"
+      ]) == "{service_name=\"kosmos\",service_namespace=\"browser\"} | deployment_environment_name=\"production\" | telemetry_synthetic!=\"true\" | detected_level=~\"error|fatal\"" &&
+      one([
+        for data in one(grafana_rule_group.kosmos[0].rule).data :
+        jsondecode(data.model).expr if data.ref_id == "A"
+      ]) == "sum(count_over_time({service_name=\"kosmos\",service_namespace=\"browser\"} | deployment_environment_name=\"production\" | telemetry_synthetic!=\"true\" | detected_level=~\"error|fatal\" [5m]))"
+    )
+    error_message = "The dashboard and alert must select production Kosmos browser relay errors."
   }
 }
 
